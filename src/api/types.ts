@@ -10,6 +10,7 @@ export interface AuthSession {
   token: string | null;
   role: UserRole;
   userName: string;
+  firebaseUid?: string;
 }
 
 /** Raw record shape stored in localStorage (snake_case, mimicking DB/API storage). */
