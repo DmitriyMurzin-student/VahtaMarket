@@ -59,18 +59,18 @@ Workflow `.github/workflows/deploy.yml` проверяет проект, соб�
 
 ```sh
 gh auth login
-gh api --method POST repos/Ekaterina90000/VahtaNabor/pages -f build_type=workflow
+gh api --method POST repos/DmitriyMurzin-student/VahtaMarket/pages -f build_type=workflow
 ```
 
 Если Pages уже включён, используйте обновление
 
 ```sh
-gh api --method PUT repos/Ekaterina90000/VahtaNabor/pages -f build_type=workflow
+gh api --method PUT repos/DmitriyMurzin-student/VahtaMarket/pages -f build_type=workflow
 ```
 
-Для ручного запуска публикации выполните `gh workflow run deploy.yml --repo Ekaterina90000/VahtaNabor --ref main`.
+Для ручного запуска публикации выполните `gh workflow run deploy.yml --repo DmitriyMurzin-student/VahtaMarket --ref main`.
 
-Для репозитория `Ekaterina90000/VahtaNabor` ожидаемый адрес — https://ekaterina90000.github.io/VahtaNabor/.
+Для репозитория `DmitriyMurzin-student/VahtaMarket` ожидаемый адрес — https://dmitriymurzin-student.github.io/VahtaMarket/.
 
 ## Структура
 
