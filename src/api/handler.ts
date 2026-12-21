@@ -182,8 +182,8 @@ export function handleCreateVacancy(input: CreateVacancyInput): ApiResponse<Vaca
     fieldErrors.sector = 'Выберите корректную сферу работы.';
   }
 
-  const defaultShifts = Number(input.defaultShifts || 30);
-  if (!Number.isFinite(defaultShifts) || defaultShifts <= 0) {
+  const defaultShifts = Number(input.defaultShifts);
+  if (!Number.isInteger(defaultShifts) || defaultShifts <= 0) {
     fieldErrors.defaultShifts = 'Количество смен должно быть больше 0.';
   }
 
@@ -265,6 +265,10 @@ export function handleUpdateVacancy(
     if (!Number.isFinite(rate) || rate <= 0) {
       fieldErrors.shiftRate = 'Ставка за смену должна быть положительным числом больше 0.';
     }
+  }
+
+  if (input.defaultShifts !== undefined && (!Number.isInteger(input.defaultShifts) || input.defaultShifts <= 0)) {
+    fieldErrors.defaultShifts = 'Количество смен должно быть целым числом больше 0.';
   }
 
   if (input.sector !== undefined && !SECTORS.includes(input.sector)) {
@@ -404,11 +408,11 @@ export function handleCreateApplication(
     .map((id) => allVacancies.find((v) => v.id === id))
     .filter((v): v is VacancyRecord => Boolean(v));
 
-  if (matchedVacancies.length === 0) {
+  if (matchedVacancies.length !== uniqueIds.length || matchedVacancies.some((v) => v.status !== 'active')) {
     return {
       ok: false,
       status: 404,
-      error: 'Выбранные вакансии не найдены.',
+      error: 'Одна или несколько выбранных вакансий недоступны.',
     };
   }
 

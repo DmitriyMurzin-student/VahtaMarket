@@ -209,12 +209,15 @@ test('submitApplication validates phone, prevents duplicates, and succeeds for n
 
 test('presenter strips internalNote for candidate and exposes it to admin', () => {
   resetStore();
-  const candidateApps = listApplications(candidateSession);
+  const candidateApps = listApplications(candidateSession, ['app-101']);
   assert.equal(candidateApps.ok, true);
   if (candidateApps.ok) {
     assert.equal('internalNote' in candidateApps.data[0], false);
     assert.equal(candidateApps.data[0].internalNote, undefined);
   }
+
+  const noOwnApps = listApplications(candidateSession);
+  assert.ok(noOwnApps.ok && noOwnApps.data.length === 0);
 
   const adminApps = listApplications(adminSession);
   assert.equal(adminApps.ok, true);

@@ -2,6 +2,7 @@ import { Building2, Calculator, Check, Minus, Plus, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { calculateShiftEarnings } from '../api/handler';
 import type { VacancyDTO } from '../api/types';
+import { resolveVacancyImage } from '../utils/images';
 import { formatConditionsList, formatRub } from '../utils/format';
 
 interface VacancyDetailModalProps {
@@ -85,7 +86,7 @@ export function VacancyDetailModal({
               <div className="aspect-4/3 w-full overflow-hidden rounded-xl bg-slate-100">
                 {!imgError && vacancy.imageUrl ? (
                   <img
-                    src={vacancy.imageUrl}
+                    src={resolveVacancyImage(vacancy.imageUrl)}
                     alt={vacancy.title}
                     referrerPolicy="no-referrer"
                     onError={() => setImgError(true)}
@@ -156,7 +157,7 @@ export function VacancyDetailModal({
                   <div className="flex items-center gap-1.5">
                     <button
                       type="button"
-                      onClick={() => setShifts((s) => Math.max(15, s - 5))}
+                      onClick={() => setShifts((s) => Math.max(1, s - 1))}
                       aria-label="Уменьшить количество смен"
                       className="rounded-md border border-slate-300 bg-white p-1 text-slate-700 hover:bg-slate-100"
                     >
@@ -167,7 +168,7 @@ export function VacancyDetailModal({
                     </span>
                     <button
                       type="button"
-                      onClick={() => setShifts((s) => Math.min(90, s + 5))}
+                      onClick={() => setShifts((s) => Math.min(Math.max(90, vacancy.defaultShifts), s + 1))}
                       aria-label="Увеличить количество смен"
                       className="rounded-md border border-slate-300 bg-white p-1 text-slate-700 hover:bg-slate-100"
                     >
@@ -179,12 +180,12 @@ export function VacancyDetailModal({
                 <input
                   id="shifts-range"
                   type="range"
-                  min={15}
-                  max={90}
-                  step={5}
+                  min={1}
+                  max={Math.max(90, vacancy.defaultShifts)}
+                  step={1}
                   value={shifts}
                   onChange={(e) => setShifts(Number(e.target.value))}
-                  className="h-2 w-full cursor-pointer appearance-none rounded-lg bg-slate-200 accent-blue-700"
+                  className="h-2 w-full cursor-pointer rounded-lg accent-blue-700"
                 />
 
                 <div className="mt-2.5 flex items-center gap-1.5">

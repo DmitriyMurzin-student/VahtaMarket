@@ -1,6 +1,7 @@
 import { Building2, Check, Plus } from 'lucide-react';
 import { useState } from 'react';
 import type { VacancyDTO } from '../api/types';
+import { resolveVacancyImage } from '../utils/images';
 import { formatConditionsList, formatRub } from '../utils/format';
 
 interface VacancyCardProps {
@@ -24,7 +25,7 @@ export function VacancyCard({ vacancy, inCart, onOpenDetail, onToggleCart }: Vac
       >
         {!imgError && vacancy.imageUrl ? (
           <img
-            src={vacancy.imageUrl}
+            src={resolveVacancyImage(vacancy.imageUrl)}
             alt={vacancy.title}
             referrerPolicy="no-referrer"
             onError={() => setImgError(true)}

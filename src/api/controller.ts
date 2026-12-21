@@ -36,7 +36,7 @@ export function listVacancies(
   query: VacancyListQuery = {},
   session?: AuthSession | null
 ): ApiResponse<VacancyDTO[]> {
-  const includeNonActive = Boolean(query.includeNonActive && session?.role === 'admin');
+  const includeNonActive = Boolean(query.includeNonActive && !requireRole(session, ['admin']));
   const result = handleListVacancies({ ...query, includeNonActive });
   if (!result.ok) {
     return result;
@@ -111,6 +111,8 @@ export function submitApplication(
   session: AuthSession | null | undefined,
   input: CreateApplicationInput
 ): ApiResponse<ApplicationDTO> {
+  const guardError = requireRole(session, ['candidate', 'admin']);
+  if (guardError) return guardError;
   const result = handleCreateApplication(input);
   if (!result.ok) {
     return result;
@@ -125,18 +127,28 @@ export function submitApplication(
 }
 
 export function listApplications(
-  session: AuthSession | null | undefined
+  session: AuthSession | null | undefined,
+  ownIds: string[] = []
 ): ApiResponse<ApplicationDTO[]> {
+  if (session?.role === 'admin') {
+    const guardError = requireRole(session, ['admin']);
+    if (guardError) return guardError;
+  }
   const result = handleListApplications();
   if (!result.ok) {
     return result;
   }
 
   const viewerRole = session?.role ?? 'guest';
+  const visible = viewerRole === 'admin'
+    ? result.data
+    : session?.role === 'candidate' && !requireRole(session, ['candidate'])
+      ? result.data.filter((app) => ownIds.includes(app.id))
+      : [];
   return {
     ok: true,
     status: 200,
-    data: presentApplications(result.data, viewerRole),
+    data: presentApplications(visible, viewerRole),
   };
 }
 

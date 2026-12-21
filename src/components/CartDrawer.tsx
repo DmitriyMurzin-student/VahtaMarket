@@ -255,6 +255,7 @@ export function CartDrawer({
                     value={promoInput}
                     onChange={(e) => {
                       setPromoInput(e.target.value);
+                      setAppliedPromo(null);
                       setPromoError(null);
                     }}
                     placeholder="Например, BONUS5000"

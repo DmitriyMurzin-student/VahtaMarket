@@ -1,20 +1,82 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
+# ВахтаМаркет
 
-# Run and deploy your AI Studio app
+Учебная платформа вахтовых вакансий и откликов на React, TypeScript, Tailwind CSS и Vite. Данные хранятся в браузере в `localStorage`. Сервер и ключи API не нужны.
 
-This contains everything you need to run your app locally.
+## Локальный запуск
 
-View your app in AI Studio: https://ai.studio/apps/37227122-726b-4cf9-80c6-51390fe28de8
+Требуется Node.js 22.12 или новее и npm.
 
-## Run Locally
+1. Откройте терминал в папке проекта.
+2. Установите зависимости.
 
-**Prerequisites:**  Node.js
+   ```sh
+   npm install
+   ```
 
+3. Запустите приложение.
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+   ```sh
+   npm run dev
+   ```
+
+4. Откройте http://localhost:3000.
+
+## Проверки и сборка
+
+```sh
+npm run lint
+npm test
+npm run build
+npm run preview
+```
+
+`lint` проверяет TypeScript, `test` запускает восемь тестов API. Сборка создаётся в `dist/`. Команда `preview` показывает её по адресу из терминала.
+
+## Демонстрация
+
+В каталоге выберите вакансию, откройте описание и измените количество смен. Добавьте вакансии к откликам, откройте список и заполните анкету. Код `EXPIRED` показывает ошибку, код `BONUS5000` добавляет 5 000 ₽. После отправки доступно подтверждение и переход к своим откликам.
+
+Переключитесь на роль «Админ (Рекрутер)» и откройте кабинет рекрутера. Во вкладке «Вакансии» можно создавать и редактировать вакансии, менять статус и удалять записи. Во вкладке «Отклики» доступны статусы и внутренние заметки.
+
+Данные сохраняются отдельно для каждого браузера и адреса сайта. Для возврата к исходным шести вакансиям и двум откликам удалите ключи `vahtamarket_*` в хранилище сайта через инструменты разработчика. Это удалит локальные изменения.
+
+## GitHub Pages
+
+Workflow `.github/workflows/deploy.yml` проверяет проект, собирает его и публикует содержимое `dist/` при push в `main`. Относительный путь `base: './'` поддерживает размещение в подпапке репозитория.
+
+1. Отправьте изменения в GitHub.
+
+   ```sh
+   git add .
+   git commit -m "Prepare VahtaMarket for submission"
+   git push origin main
+   ```
+
+2. В репозитории откройте **Settings → Pages → Build and deployment → Source** и выберите **GitHub Actions**.
+3. Откройте **Actions → Deploy to GitHub Pages**. При необходимости запустите **Run workflow** для ветки `main`. После успешного запуска адрес появится в разделе Pages.
+
+При установленном и авторизованном GitHub CLI включить Pages можно из терминала. Для сайта, который ещё не создан, выполните
+
+```sh
+gh auth login
+gh api --method POST repos/Ekaterina90000/VahtaNabor/pages -f build_type=workflow
+```
+
+Если Pages уже включён, используйте обновление
+
+```sh
+gh api --method PUT repos/Ekaterina90000/VahtaNabor/pages -f build_type=workflow
+```
+
+Для ручного запуска публикации выполните `gh workflow run deploy.yml --repo Ekaterina90000/VahtaNabor --ref main`.
+
+Для репозитория `Ekaterina90000/VahtaNabor` ожидаемый адрес — https://ekaterina90000.github.io/VahtaNabor/.
+
+## Структура
+
+- `src/components/` — каталог, карточка, калькулятор, список откликов и кабинет рекрутера.
+- `src/api/` — имитация API, проверка прав, бизнес-правила, хранилище и преобразование данных.
+- `src/utils/` — форматирование и разрешение путей изображений.
+- `REPORT.md` — архитектура, критерии приёмки и сценарий защиты.
+
+Роли и токены имитируются для учебной демонстрации. Данные в браузере доступны владельцу устройства через инструменты разработчика. Для реального сервиса потребуется серверная авторизация и защищённое хранилище.

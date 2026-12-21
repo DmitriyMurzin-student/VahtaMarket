@@ -36,7 +36,11 @@ export function requireRole(
     };
   }
 
-  // Extra check verifying simulated token matches claimed admin role
+  if (validSession.role === 'candidate' && !validSession.token?.startsWith(CANDIDATE_TOKEN_PREFIX)) {
+    return { ok: false, status: 403, error: '403 Forbidden: недействительный токен кандидата.' };
+  }
+
+  // Check that the simulated token matches the claimed admin role.
   if (
     allowedRoles.includes('admin') &&
     validSession.role === 'admin' &&

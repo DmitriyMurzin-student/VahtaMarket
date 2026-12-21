@@ -18,6 +18,16 @@ import { VacancyCard } from './components/VacancyCard';
 import { VacancyDetailModal } from './components/VacancyDetailModal';
 
 const CART_KEY = 'vahtamarket_cart_v1';
+const OWN_APPS_KEY = 'vahtamarket_own_apps_v1';
+
+function loadOwnAppIds(): string[] {
+  try {
+    const parsed: unknown = JSON.parse(window.localStorage.getItem(OWN_APPS_KEY) ?? '[]');
+    return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === 'string') : [];
+  } catch {
+    return [];
+  }
+}
 
 function loadCartIds(): string[] {
   try {
@@ -45,6 +55,7 @@ export default function App() {
   const [selectedSector, setSelectedSector] = useState<VacancySector | 'Все'>('Все');
 
   const [cartIds, setCartIds] = useState<string[]>(() => loadCartIds());
+  const [ownAppIds, setOwnAppIds] = useState<string[]>(loadOwnAppIds);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [selectedVacancy, setSelectedVacancy] = useState<VacancyDTO | null>(null);
   const [refreshTick, setRefreshTick] = useState(0);
@@ -65,6 +76,7 @@ export default function App() {
     const next = createSessionForRole(role);
     saveSession(next);
     setSession(next);
+    if (role !== 'admin' && activePage === 'admin') setActivePage('catalog');
     setRefreshTick((t) => t + 1);
     triggerToast(
       role === 'admin'
@@ -96,9 +108,9 @@ export default function App() {
 
   const applications = useMemo<ApplicationDTO[]>(() => {
     void refreshTick;
-    const res = listApplications(session);
+    const res = listApplications(session, ownAppIds);
     return res.ok ? res.data : [];
-  }, [session, refreshTick]);
+  }, [session, refreshTick, ownAppIds]);
 
   const cartItems = useMemo<VacancyDTO[]>(() => {
     return cartIds
@@ -297,7 +309,16 @@ export default function App() {
         onRemoveItem={handleRemoveCartItem}
         onClearCart={handleClearCart}
         session={session}
-        onApplicationSubmitted={() => {
+        onApplicationSubmitted={(app) => {
+          setOwnAppIds((previous) => {
+            const next = [...new Set([...previous, app.id])];
+            try {
+              window.localStorage.setItem(OWN_APPS_KEY, JSON.stringify(next));
+            } catch {
+              // The current session still retains the IDs in memory.
+            }
+            return next;
+          });
           handleDataChanged();
         }}
         onGoToMyApplications={() => setActivePage('my-applications')}

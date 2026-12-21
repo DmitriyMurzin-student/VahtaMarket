@@ -522,6 +522,30 @@ export function AdminPanel({
               />
             </div>
 
+            <div className="sm:col-span-2 lg:col-span-3">
+              <label htmlFor="vac-schedule" className="mb-1 block text-xs font-medium text-slate-700">
+                График работы
+              </label>
+              <input
+                id="vac-schedule"
+                value={form.schedule}
+                onChange={(e) => setForm({ ...form, schedule: e.target.value })}
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              />
+            </div>
+            <div className="sm:col-span-2 lg:col-span-3">
+              <label htmlFor="vac-requirements" className="mb-1 block text-xs font-medium text-slate-700">
+                Требования, по одному на строку
+              </label>
+              <textarea
+                id="vac-requirements"
+                rows={3}
+                value={form.requirementsText}
+                onChange={(e) => setForm({ ...form, requirementsText: e.target.value })}
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              />
+            </div>
+
             {formError && (
               <div
                 role="alert"
