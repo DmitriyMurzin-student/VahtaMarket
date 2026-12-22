@@ -21,7 +21,7 @@ import { formatDateRu, formatRub } from '../utils/format';
 
 interface AdminPanelProps {
   session: AuthSession;
-  onSwitchToAdmin: () => void;
+  onGoToCatalog: () => void;
   vacancies: VacancyDTO[];
   applications: ApplicationDTO[];
   onDataChanged: () => void;
@@ -93,7 +93,7 @@ function vacancyToForm(v: VacancyDTO): VacancyFormState {
 
 export function AdminPanel({
   session,
-  onSwitchToAdmin,
+  onGoToCatalog,
   vacancies,
   applications,
   onDataChanged,
@@ -124,10 +124,10 @@ export function AdminPanel({
           </p>
           <button
             type="button"
-            onClick={onSwitchToAdmin}
+            onClick={onGoToCatalog}
             className="rounded-lg bg-blue-700 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-800"
           >
-            Войти как Админ (Рекрутер)
+            Вернуться к каталогу
           </button>
         </div>
       </section>
@@ -247,8 +247,8 @@ export function AdminPanel({
             Кабинет рекрутера
           </h1>
           <p className="mt-1 text-sm text-slate-600">
-            Управление вакансиями и поступившими откликами. Сессия:{' '}
-            <span className="font-mono text-xs text-slate-700">{session.token}</span>
+            Управление вакансиями и поступившими откликами. Сессия Firebase:{' '}
+            <span className="font-mono text-xs text-slate-700">{session.userName}</span>
           </p>
         </div>
 

@@ -1,12 +1,12 @@
 import { Search, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { createSessionForRole, loadSession, saveSession } from './api/auth';
+import { guestSession, logOut, watchFirebaseSession } from './firebase';
+import { AuthDialog } from './components/AuthDialog';
 import { listApplications, listVacancies } from './api/controller';
 import {
   SECTORS,
   type ApplicationDTO,
   type AuthSession,
-  type UserRole,
   type VacancyDTO,
   type VacancySector,
 } from './api/types';
@@ -18,11 +18,12 @@ import { VacancyCard } from './components/VacancyCard';
 import { VacancyDetailModal } from './components/VacancyDetailModal';
 
 const CART_KEY = 'vahtamarket_cart_v1';
-const OWN_APPS_KEY = 'vahtamarket_own_apps_v1';
+const ownAppsKey = (uid: string) => `vahtamarket_own_apps_v2_${uid}`;
 
-function loadOwnAppIds(): string[] {
+function loadOwnAppIds(uid?: string): string[] {
+  if (!uid) return [];
   try {
-    const parsed: unknown = JSON.parse(window.localStorage.getItem(OWN_APPS_KEY) ?? '[]');
+    const parsed: unknown = JSON.parse(window.localStorage.getItem(ownAppsKey(uid)) ?? '[]');
     return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === 'string') : [];
   } catch {
     return [];
@@ -49,14 +50,15 @@ function saveCartIds(ids: string[]): void {
 }
 
 export default function App() {
-  const [session, setSession] = useState<AuthSession>(() => loadSession());
+  const [session, setSession] = useState<AuthSession>(guestSession);
   const [activePage, setActivePage] = useState<ActivePage>('catalog');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedSector, setSelectedSector] = useState<VacancySector | 'Все'>('Все');
 
   const [cartIds, setCartIds] = useState<string[]>(() => loadCartIds());
-  const [ownAppIds, setOwnAppIds] = useState<string[]>(loadOwnAppIds);
+  const [ownAppIds, setOwnAppIds] = useState<string[]>([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
+  const [isAuthOpen, setIsAuthOpen] = useState(false);
   const [selectedVacancy, setSelectedVacancy] = useState<VacancyDTO | null>(null);
   const [refreshTick, setRefreshTick] = useState(0);
   const [toast, setToast] = useState<string | null>(null);
@@ -72,17 +74,24 @@ export default function App() {
     saveCartIds(cartIds);
   }, [cartIds]);
 
-  const handleSwitchRole = (role: UserRole) => {
-    const next = createSessionForRole(role);
-    saveSession(next);
+  useEffect(() => watchFirebaseSession((next) => {
     setSession(next);
-    if (role !== 'admin' && activePage === 'admin') setActivePage('catalog');
-    setRefreshTick((t) => t + 1);
-    triggerToast(
-      role === 'admin'
-        ? 'Включена роль «Админ (Рекрутер)»'
-        : 'Включена роль «Гость / Кандидат»'
-    );
+    setOwnAppIds(loadOwnAppIds(next.firebaseUid));
+    if (!next.firebaseUid) {
+      setActivePage('catalog');
+      setIsCartOpen(false);
+    } else if (next.role !== 'admin') {
+      setActivePage(page => page === 'admin' ? 'catalog' : page);
+    }
+  }, () => triggerToast('Не удалось восстановить сессию Firebase.')), [triggerToast]);
+
+  const handleSignOut = async () => {
+    try {
+      await logOut();
+      triggerToast('Вы вышли из аккаунта');
+    } catch {
+      triggerToast('Не удалось выйти из аккаунта');
+    }
   };
 
   const publicVacancies = useMemo<VacancyDTO[]>(() => {
@@ -149,9 +158,10 @@ export default function App() {
         activePage={activePage}
         onNavigate={setActivePage}
         session={session}
-        onSwitchRole={handleSwitchRole}
         cartCount={cartItems.length}
-        onOpenCart={() => setIsCartOpen(true)}
+        onOpenCart={() => session.firebaseUid ? setIsCartOpen(true) : setIsAuthOpen(true)}
+        onSignIn={() => setIsAuthOpen(true)}
+        onSignOut={handleSignOut}
       />
 
       <main className="flex-1">
@@ -269,7 +279,7 @@ export default function App() {
 
         {activePage === 'my-applications' && (
           <MyApplicationsView
-            applications={applications}
+            applications={applications.filter(app => ownAppIds.includes(app.id))}
             isAdmin={session.role === 'admin'}
             onGoToCatalog={() => setActivePage('catalog')}
           />
@@ -278,7 +288,7 @@ export default function App() {
         {activePage === 'admin' && (
           <AdminPanel
             session={session}
-            onSwitchToAdmin={() => handleSwitchRole('admin')}
+            onGoToCatalog={() => setActivePage('catalog')}
             vacancies={allVacanciesForAdmin}
             applications={applications}
             onDataChanged={handleDataChanged}
@@ -313,7 +323,7 @@ export default function App() {
           setOwnAppIds((previous) => {
             const next = [...new Set([...previous, app.id])];
             try {
-              window.localStorage.setItem(OWN_APPS_KEY, JSON.stringify(next));
+              if (session.firebaseUid) window.localStorage.setItem(ownAppsKey(session.firebaseUid), JSON.stringify(next));
             } catch {
               // The current session still retains the IDs in memory.
             }
@@ -323,6 +333,8 @@ export default function App() {
         }}
         onGoToMyApplications={() => setActivePage('my-applications')}
       />
+
+      {isAuthOpen && <AuthDialog onClose={() => setIsAuthOpen(false)} />}
 
       {toast && (
         <div
