@@ -1,6 +1,6 @@
 import { Search, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { guestSession, logOut, watchFirebaseSession } from './firebase';
+import { authErrorMessage, guestSession, logOut, verifyRecruiterEmail, watchFirebaseSession } from './firebase';
 import { AuthDialog } from './components/AuthDialog';
 import { listApplications, listVacancies } from './api/controller';
 import {
@@ -62,6 +62,8 @@ export default function App() {
   const [selectedVacancy, setSelectedVacancy] = useState<VacancyDTO | null>(null);
   const [refreshTick, setRefreshTick] = useState(0);
   const [toast, setToast] = useState<string | null>(null);
+  const [verificationBusy, setVerificationBusy] = useState(false);
+  const [verificationMessage, setVerificationMessage] = useState('');
 
   const triggerToast = useCallback((message: string) => {
     setToast(message);
@@ -80,6 +82,7 @@ export default function App() {
     if (!next.firebaseUid) {
       setActivePage('catalog');
       setIsCartOpen(false);
+      setVerificationMessage('');
     } else if (next.role !== 'admin') {
       setActivePage(page => page === 'admin' ? 'catalog' : page);
     }
@@ -91,6 +94,17 @@ export default function App() {
       triggerToast('Вы вышли из аккаунта');
     } catch {
       triggerToast('Не удалось выйти из аккаунта');
+    }
+  };
+
+  const handleRecruiterVerification = async (sendLink: boolean) => {
+    setVerificationBusy(true);
+    try {
+      setVerificationMessage(await verifyRecruiterEmail(sendLink));
+    } catch (error) {
+      setVerificationMessage(authErrorMessage(error));
+    } finally {
+      setVerificationBusy(false);
     }
   };
 
@@ -165,6 +179,22 @@ export default function App() {
       />
 
       <main className="flex-1">
+        {session.needsRecruiterVerification && (
+          <section aria-label="Подтверждение почты рекрутера" className="mx-auto max-w-6xl px-4 pt-5 sm:px-6">
+            <div className="space-y-2 rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-slate-800">
+              <p>Подтвердите почту, чтобы открыть кабинет рекрутера.</p>
+              <div className="flex flex-wrap gap-4 text-blue-700">
+                <button disabled={verificationBusy} onClick={() => void handleRecruiterVerification(true)}>
+                  Отправить письмо
+                </button>
+                <button disabled={verificationBusy} onClick={() => void handleRecruiterVerification(false)}>
+                  Проверить подтверждение
+                </button>
+              </div>
+              <p role="status">{verificationMessage}</p>
+            </div>
+          </section>
+        )}
         {activePage === 'catalog' && (
           <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
             {/* Compact clean storefront hero */}
@@ -285,7 +315,7 @@ export default function App() {
           />
         )}
 
-        {activePage === 'admin' && (
+        {activePage === 'admin' && session.role === 'admin' && (
           <AdminPanel
             session={session}
             onGoToCatalog={() => setActivePage('catalog')}

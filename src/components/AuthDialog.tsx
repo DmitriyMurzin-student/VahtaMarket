@@ -65,7 +65,7 @@ export function AuthDialog({ onClose }: { onClose: () => void }) {
           </label>
           {mode !== 'reset' && <label className="block text-sm font-medium">Пароль
             <input type="password" autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
-              required minLength={6} value={password} onChange={e => setPassword(e.target.value)}
+              required minLength={mode === 'register' ? 6 : undefined} value={password} onChange={e => setPassword(e.target.value)}
               className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
           </label>}
           {error && <p role="alert" className="text-sm text-red-700">{error}</p>}

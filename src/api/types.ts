@@ -11,6 +11,7 @@ export interface AuthSession {
   role: UserRole;
   userName: string;
   firebaseUid?: string;
+  needsRecruiterVerification?: boolean;
 }
 
 /** Raw record shape stored in localStorage (snake_case, mimicking DB/API storage). */

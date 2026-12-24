@@ -1,7 +1,7 @@
 import { initializeApp, getApps, getApp } from '@firebase/app';
 import {
   getAuth, onIdTokenChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword,
-  signOut, sendPasswordResetEmail, updateProfile, type User,
+  signOut, sendEmailVerification, sendPasswordResetEmail, updateProfile, type User,
 } from '@firebase/auth';
 import type { AuthSession } from './api/types';
 
@@ -12,6 +12,7 @@ const config = firebaseConfig;
 const auth = firebaseConfigured ? getAuth(getApps().length ? getApp() : initializeApp(config)) : null;
 
 export const guestSession: AuthSession = { token: null, role: 'guest', userName: 'Гость' };
+const recruiterEmail = 'mmurzag@gmail.com';
 
 function requireFirebase() {
   if (!auth) throw new Error('Firebase ещё не настроен.');
@@ -20,10 +21,14 @@ function requireFirebase() {
 
 async function sessionForUser(user: User): Promise<AuthSession> {
   const result = await user.getIdTokenResult();
+  const isRecruiter = typeof result.claims.email === 'string' &&
+    result.claims.email.toLowerCase() === recruiterEmail;
+  const isAdmin = result.claims.admin === true || (isRecruiter && result.claims.email_verified === true);
   return {
     token: result.token,
     firebaseUid: user.uid,
-    role: result.claims.admin === true ? 'admin' : 'candidate',
+    role: isAdmin ? 'admin' : 'candidate',
+    needsRecruiterVerification: isRecruiter && !isAdmin,
     userName: user.displayName || user.email || 'Кандидат',
   };
 }
@@ -54,6 +59,21 @@ export async function register(name: string, email: string, password: string) {
 
 export async function logOut() { await signOut(requireFirebase()); }
 export async function resetPassword(email: string) { await sendPasswordResetEmail(requireFirebase(), email); }
+
+export async function verifyRecruiterEmail(sendLink: boolean) {
+  const user = requireFirebase().currentUser;
+  if (!user || user.email?.toLowerCase() !== recruiterEmail) {
+    throw new Error('Войдите в аккаунт рекрутера.');
+  }
+
+  await user.reload();
+  await user.getIdToken(true);
+  if (user.emailVerified) return 'Почта подтверждена.';
+  if (!sendLink) return 'Откройте ссылку из письма и проверьте снова.';
+
+  await sendEmailVerification(user);
+  return 'Письмо отправлено. Откройте ссылку и нажмите «Проверить подтверждение».';
+}
 
 export function authErrorMessage(error: unknown): string {
   const code = (error as { code?: string })?.code;
