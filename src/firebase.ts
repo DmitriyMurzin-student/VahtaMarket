@@ -2,6 +2,7 @@ import { initializeApp, getApps, getApp } from '@firebase/app';
 import {
   getAuth, onIdTokenChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword,
   signOut, sendEmailVerification, sendPasswordResetEmail, updateProfile, type User,
+  confirmPasswordReset, verifyPasswordResetCode,
 } from '@firebase/auth';
 import type { AuthSession } from './api/types';
 
@@ -60,6 +61,20 @@ export async function register(name: string, email: string, password: string) {
 export async function logOut() { await signOut(requireFirebase()); }
 export async function resetPassword(email: string) { await sendPasswordResetEmail(requireFirebase(), email); }
 
+export async function resetPasswordFromLink(link: string, password: string): Promise<string> {
+  const url = URL.canParse(link.trim()) ? new URL(link.trim()) : null;
+  const code = url?.searchParams.get('oobCode');
+  const mode = url?.searchParams.get('mode');
+  if (url?.protocol !== 'https:' || !code || (mode !== null && mode !== 'resetPassword')) {
+    throw new Error('Скопируйте полную ссылку для сброса пароля из письма.');
+  }
+
+  const auth = requireFirebase();
+  const email = await verifyPasswordResetCode(auth, code);
+  await confirmPasswordReset(auth, code, password);
+  return email;
+}
+
 export async function verifyRecruiterEmail(sendLink: boolean) {
   const user = requireFirebase().currentUser;
   if (!user || user.email?.toLowerCase() !== recruiterEmail) {
@@ -82,6 +97,8 @@ export function authErrorMessage(error: unknown): string {
     'auth/email-already-in-use': 'Этот email уже зарегистрирован.',
     'auth/invalid-email': 'Введите корректный email.',
     'auth/weak-password': 'Пароль должен содержать не менее 6 символов.',
+    'auth/expired-action-code': 'Срок действия ссылки истёк. Запросите новое письмо.',
+    'auth/invalid-action-code': 'Ссылка недействительна или уже использована. Запросите новое письмо.',
     'auth/too-many-requests': 'Слишком много попыток. Попробуйте позже.',
     'auth/network-request-failed': 'Проверьте подключение к интернету.',
     'auth/operation-not-allowed': 'Вход по email пока не включён в Firebase.',
